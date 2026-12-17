@@ -1,0 +1,11 @@
+# build and downloaded artifacts
+.venv/
+repos/
+data/raw/
+tools/
+export/*.data
+app-android/.gradle/
+app-android/app/build/
+app-android/local.properties
+app-android/app/src/main/assets/*.onnx
+__pycache__/
