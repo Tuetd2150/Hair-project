@@ -82,6 +82,13 @@ cd app-android
 ..\tools\gradle-8.11.1\bin\gradle.bat assembleDebug
 ```
 
+Hoặc chạy một lệnh tự động (tạo venv, clone HAIR, tải checkpoint, export ONNX, tạo `local.properties`, build APK):
+
+```powershell
+.\scripts\setup_android.ps1 -SdkDir "C:\Users\me\AppData\Local\Android\Sdk"
+```
+
+
 ## 6. Bộ dữ liệu test đã chuẩn bị
 
 | Tác vụ | Nguồn | Số ảnh |
