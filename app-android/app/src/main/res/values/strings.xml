@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HAIR Restore</string>
+    <string name="status_idle">Loading model…</string>
+    <string name="pick_image">Chọn ảnh</string>
+    <string name="restore">Phục hồi</string>
+    <string name="save_result">Lưu kết quả</string>
+    <string name="input_label">Ảnh gốc / bị suy giảm</string>
+    <string name="output_label">Ảnh phục hồi</string>
+</resources>
