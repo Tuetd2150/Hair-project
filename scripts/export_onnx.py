@@ -34,7 +34,9 @@ def main():
             str(out_path),
             input_names=["input"],
             output_names=["output"],
-            opset_version=17,
+            # opset 18 is required by torch>=2.6 dynamo exporter; forcing 17
+            # triggers a version-converter failure onnx/onnxscript.
+            opset_version=18,
             dynamo=True,
         )
     print("exported:", out_path, out_path.stat().st_size)

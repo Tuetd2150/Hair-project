@@ -70,6 +70,8 @@ class HairRestorer(private val context: Context) {
     ): FloatArray {
         val sess = session ?: throw IllegalStateException("Model not loaded")
         val e = env ?: throw IllegalStateException("ORT env missing")
+        // Pad to next multiple of 8 ONLY when needed, matching Python
+        // hair_model.pad_input(): an already-aligned size is left unchanged.
         val h = ((height + 7) / 8) * 8
         val w = ((width + 7) / 8) * 8
         val padded = FloatArray(3 * h * w)
