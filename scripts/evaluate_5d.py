@@ -16,9 +16,8 @@ from pathlib import Path
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 from PIL import Image
-
-from hair_model import load_hair, restore
 
 PROJECT = Path(__file__).resolve().parents[1]
 TEST = PROJECT / "data" / "test"
@@ -58,13 +57,31 @@ def make_noisy(clean: np.ndarray, sigma: int, seed: int) -> np.ndarray:
     return np.clip(clean + noise * sigma, 0, 255).astype(np.uint8)
 
 
+def pad_input(x: torch.Tensor, mult: int = 8):
+    """Pad to the next multiple of 8 with reflection (same as hair_model.pad_input)."""
+    _, _, h, w = x.shape
+    H = ((h + mult) // mult) * mult
+    W = ((w + mult) // mult) * mult
+    padh = H - h if h % mult != 0 else 0
+    padw = W - w if w % mult != 0 else 0
+    if padh or padw:
+        x = F.pad(x, (0, padw, 0, padh), "reflect")
+    return x, h, w
+
+
 def match_input(inp_dir: Path, target: Path):
-    """SOTS names inputs 1400_1.png for target 1400.png; other sets share names."""
+    """SOTS stores 10 hazy variants per GT (1400_1..1400_10 for 1400.png).
+
+    The first variant (_1) is the standard outdoor-test pairing; prefer it
+    explicitly instead of relying on lexicographic sort of all candidates.
+    Other sets share target/input names.
+    """
     if (inp_dir / target.name).exists():
         return inp_dir / target.name
+    first = inp_dir / f"{target.stem}_1.png"
+    if first.exists():
+        return first
     cands = sorted(inp_dir.glob(target.stem + "_*"))
-    if len(cands) == 1:
-        return cands[0]
     return cands[0] if cands else None
 
 
@@ -73,8 +90,7 @@ def load_onnx_session(path):
     return ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
 
 
-def run_onnx(sess, model, x, tile=128, overlap=32):
-    from hair_model import pad_input
+def run_onnx(sess, x, tile=128, overlap=32):
     if x.shape[-1] <= tile and x.shape[-2] <= tile:
         xp, h, w = pad_input(x)
         y = sess.run(None, {"input": xp.numpy()})[0]
@@ -106,8 +122,14 @@ def main():
     ap.add_argument("--tile", type=int, default=128)
     args = ap.parse_args()
 
-    model = load_hair()
     sess = load_onnx_session(PROJECT / args.onnx) if args.onnx else None
+    # ONNX-only evaluation must not require the PyTorch checkpoint or HAIR repo.
+    if sess is not None:
+        model = None
+        restore = None
+    else:
+        from hair_model import load_hair, restore
+        model = load_hair()
 
     OUT.mkdir(parents=True, exist_ok=True)
     report = {}
@@ -136,7 +158,7 @@ def main():
             x = to_tensor(degraded)
             t0 = time.time()
             if sess is not None:
-                y = run_onnx(sess, model, x, tile=args.tile)
+                y = run_onnx(sess, x, tile=args.tile)
             else:
                 y = restore(model, x, tile=args.tile, overlap=32)
             dt = time.time() - t0

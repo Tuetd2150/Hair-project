@@ -26,7 +26,7 @@ Chạy bằng `scripts/evaluate_5d.py` trên CPU, tiled inference 128 px / overl
 | Deblurring | GoPro test | **Không (OOD)** | 22,68 → 21,68 dB | 0,7087 → 0,6898 |
 | Enhancement | LOL-v1 eval15 | **Không (OOD)** | 6,49 → 6,41 dB | 0,2260 → 0,2149 |
 
-Kết quả đầy đủ theo từng ảnh: `results/eval_pytorch.json`, ảnh vào/ra/lưu tại `results/<task>/`.
+Kết quả đầy đủ theo từng ảnh: `results/eval_pytorch.json`, `results/eval_onnx.json` (hai file riêng biệt, không ghi đè lẫn nhau). `scripts/merge_results.py` chỉ tạo `results/eval_merged.json` để so sánh, không sửa report gốc. Ảnh vào/ra/lưu tại `results/<task>/`.
 
 Diễn giải:
 - Ba tác vụ trong phạm vi checkpoint được phục hồi rõ rệt.
@@ -35,7 +35,7 @@ Diễn giải:
 
 ## 3. Xuất ONNX
 
-`scripts/export_onnx.py` xuất đồ thị với batch cố định 1, kích thước 128×128 (do HyConv2d dùng grouped convolution phụ thuộc batch).
+`scripts/export_onnx.py` xuất đồ thị với batch cố định 1, kích thước 128×128 (do HyConv2d dùng grouped convolution phụ thuộc batch), **opset 18** (dùng torch ≥ 2.6; ép opset 17 gây lỗi version converter với onnx/onnxscript mới).
 
 - `export/hair3d.onnx` + `export/hair3d.onnx.data` (theo chuẩn external data)
 - `export/hair3d_single.onnx` – gộp trọng số vào một file (120.296.882 bytes) để đóng gói vào APK.
@@ -50,6 +50,8 @@ Thư mục `app-android/`:
 - Giao diện ghi rõ tác vụ nào nằm trong phạm vi checkpoint và tác vụ nào là thử nghiệm OOD.
 
 APK debug đã build: `app-android/app/build/outputs/apk/debug/app-debug.apk` (~206 MB, gồm model và native ONNX Runtime cho mọi ABI).
+
+**Hiệu năng:** tiled inference 128px/overlap 32px rất nặng trên CPU. Trên PC đo được ~50–60s cho ảnh 481×321 và ~4–5 phút cho ảnh 1280×720 (ONNX chậm hơn PyTorch ~30%). App giới hạn ảnh đầu vào ở 768px (`ImageUtils.loadBitmap`) để tránh thời gian chờ quá lâu; nên test thêm trên thiết bị thật trước khi demo ảnh lớn.
 
 ### Chưa kiểm chứng
 Máy phát triển không có điện thoại/emulator kết nối (`adb devices` rỗng), nên app **chưa được chạy trên thiết bị Android thật**. Cần cài `app-debug.apk` lên máy Android 10+ để kiểm tra thực tế.
